@@ -68,6 +68,8 @@
   .ctrl{padding:16px}
   .row{display:flex;align-items:stretch;gap:10px;margin-bottom:14px}
   .row .label{font-size:12px;color:var(--ink-3);flex:none;width:18px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:3px}
+  body.lang-en .row .label{text-orientation:mixed;letter-spacing:0;font-size:10px;transform:rotate(180deg)}
+  body.lang-en .hero h1{white-space:normal;font-size:15px;line-height:1.15}
   .sizes{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1}
   .size{border:1.5px solid var(--line);border-radius:10px;padding:10px 8px;cursor:pointer;transition:.18s;background:#fbfcfd;font-size:12.5px;font-weight:620;color:var(--ink-2);text-align:center}
   .size:hover{border-color:#c9d2dc}
@@ -257,6 +259,8 @@
   .hd-stats{display:none}
   .hd-sheet{display:none}
   .hero-list{display:none}
+  .lang-toggle{flex:none;height:26px;padding:0 11px;border-radius:100px;border:1px solid #d9e0ea;background:#f7f9fc;color:#5b6472;font-size:11px;font-weight:750;font-family:inherit;letter-spacing:.3px;cursor:pointer;transition:.18s;white-space:nowrap}
+  .lang-toggle:hover{background:#eef3f8;border-color:#c6d3e0;color:var(--brand)}
   @media(min-width:960px){
     :root{
       --panel-w:470px;--head-h:132px;--dock-h:152px;--dock-b:20px;
@@ -704,7 +708,7 @@
       <p>PICKLEBALL COURT COLOR STUDIO</p>
     </div>
     <div class="hd-sheet" id="hdSheet"></div>
-    <div class="hero-acts"><button class="hero-list" id="btnList" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>配色清单</button>
+    <div class="hero-acts"><button class="lang-toggle" id="langToggle" type="button" data-i18n="langToggle" title="切换语言 / Switch language">EN</button><button class="hero-list" id="btnList" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-i18n="colorList">配色清单</span></button>
       <div class="hd-stats">
         <div><b>95</b><span>标准色卡</span></div>
         <div><b>9</b><span>大色系</span></div>
@@ -848,16 +852,120 @@ const ZN={buffer:"缓冲区",kitchen:"非截击区（厨房）",service:"发球�
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
 const state={size:"s2",custom:{w:9,h:20},colors:{buffer:"4151C",kitchen:"4278C",service:"4151C"},showLogo:true,logoImgs:{},zone:"buffer",fam:"全部",presets:CONFIG.presets.slice()};
 
+/* =========================================================================
+   多语言（中文 / English）—— 以中文原文为 key，中文态零改动
+   ========================================================================= */
+const ZH2EN={
+  "欧百娜 · 地胶配色定制":"OBANA · Custom Court Flooring","欧百娜":"OBANA",
+  "匹克球地胶 · 配色工具":"Pickleball Court · Color Studio","匹克球地胶 · 配色方案":"Pickleball Court · Color Scheme",
+  "配色清单":"Color List","配色方案预览":"Scheme Preview",
+  "标准色卡":"Standard Colors","大色系":"Color Families","独立分区":"3 Zones",
+  "实时预览":"Live Preview","场地尺寸":"Court Size",
+  "7.2 × 15 米":"7.2 × 15 m","9 × 18 米":"9 × 18 m","9 × 20 米":"9 × 20 m",
+  "7.2×15 米":"7.2×15 m","9×18 米":"9×18 m","9×20 米":"9×20 m",
+  "自定义 ＋":"Custom ＋","自定义":"Custom","自定义色":"Custom Color","自定义颜色":"Custom Color",
+  "缓冲区":"Buffer","非截击区":"Non-Volley Zone","（厨房）":" (Kitchen)","发球区":"Service",
+  "非截击区（厨房）":"Non-Volley Zone (Kitchen)","缓冲区：":"Buffer: ","非截击区（厨房）：":"Non-Volley Zone (Kitchen): ","发球区：":"Service: ",
+  "选择 ›":"Select ›","选择颜色":"Select Color","正在选择 · ":"Now selecting · ",
+  "推荐配色 · 点一下直接套用":"Recommended · Tap to apply","恢复默认":"Restore Default","换一批":"Shuffle",
+  "重置":"Reset","生成配色方案":"Generate Scheme","复制清单":"Copy List","保存图片":"Save Image","复制图片":"Copy Image",
+  "点三个区域选色，可连续选多个颜色；也可套用上方推荐配色。":"Tap the three zones to pick colors; pick multiple in a row, or apply a recommended scheme above.",
+  "✦ 自定义":"✦ Custom","✦ 自定义颜色":"✦ Custom Color",
+  "场地宽度（米）":"Court Width (m)","场地长度（米）":"Court Length (m)","米":"m",
+  "例如 9":"e.g. 9","例如 20":"e.g. 20",
+  "比赛区固定 6.10×13.41 米，输入尺寸需不小于此。":"Play area is fixed at 6.10×13.41 m; entered size must not be smaller.",
+  "请输入有效尺寸：宽≥6.1 且 长≥13.41 米（不大于60米）。":"Invalid size: width ≥ 6.1 m and length ≥ 13.41 m (max 60 m).",
+  "确定":"OK","未识别":"Unknown","全部":"All","全部色系":"All Families","收起":"Collapse","色":"colors","由浅到深":"light to dark","组":"groups",
+  "取色器 · 调色生产":"Picker · Color Matching","自定义颜色 · 调色生产":"Custom Color · Color Matching",
+  "拖动选取颜色":"Drag to pick a color","或输入 HEX 色值":"or enter a HEX value","HEX色值":"HEX value",
+  "应用到此区域":"Apply to this zone","常用色快速选取":"Quick colors",
+  "自定义颜色需人工调色，最终以实物打样为准。":"Custom colors are mixed manually; final color is subject to physical sample.",
+  "已选：":"Selected: ",
+  "长按上方图片，选择「保存图片」":"Long-press the image above and choose Save Image",
+  "右键点击上方图片，选择「图片另存为」":"Right-click the image above and choose Save Image As",
+  "保存后可在相册查看，直接发给客户或同事；若长按没反应，请点右上角「···」选择在浏览器中打开":"Saved to Photos; send it to clients directly. If long-press does nothing, tap ··· and open in browser.",
+  "微信 / 钉钉内置浏览器不支持直接下载，用浏览器打开后点击按钮即可保存":"WeChat / DingTalk browsers block direct download; open in a browser and tap the button to save.",
+  "清单已复制":"List copied","复制失败":"Copy failed","图片已保存":"Image saved","请先生成方案":"Please generate a scheme first","请长按上方图片保存到相册":"Long-press the image above to save it",
+  "复制失败，请用「保存图片」下载后再发送":"Copy failed; use Save Image and send the file",
+  "图片已复制，可直接粘贴到微信等窗口":"Image copied; paste it into a chat window",
+  "当前浏览器不支持复制图片，请用「保存图片」":"Browser cannot copy images; please use Save Image",
+  "已应用自定义色 ":"Applied custom color ","已恢复默认配色":"Default colors restored","已应用自定义尺寸":"Custom size applied",
+  "自定义场地尺寸":"Custom Court Size",
+  "【匹克球地胶 · 配色方案】":"[Pickleball Court · Color Scheme]","场地尺寸：":"Court Size: ",
+  "（含自定义色需人工调色，本方案仅供参考，最终以实物打样为准）":"(custom colors are mixed manually; for reference only, final color subject to physical sample)",
+  "（本方案仅供参考，最终颜色以实际生产为准）":"(for reference only; final color subject to actual production)",
+  "方案日期":"Scheme Date","色号":"No.","生成日期：":"Generated: ","匹克球配色方案_":"PickleballColorScheme_",
+  "* 含自定义色需人工调色，配色仅供参考，最终以实物打样为准。":"* Custom colors are mixed manually; reference only, final color subject to physical sample.",
+  "* 本配色方案仅供参考，最终颜色以实际生产打样为准。":"* For reference only; final color subject to physical production sample.",
+  "同系渐变":"Tonal Gradient","深浅撞色":"Light & Dark Contrast","中性打底":"Neutral Base","亮色点缀":"Vivid Accent",
+  "高反差":"High Contrast","柔和过渡":"Soft Transition","双色对撞":"Dual Contrast","清冷淡雅":"Cool & Elegant",
+  "轻奢灰调":"Luxury Gray","复古撞色":"Retro Contrast","雾面质感":"Matte Finish","活力撞色":"Vibrant Contrast","随机方案":"Random Scheme",
+  "经典对决":"Classic Duel","碧海清风":"Azure Breeze","暖阳活力":"Warm Sunshine","紫韵优雅":"Violet Elegance","薄荷海岸":"Mint Coast","森林暮光":"Forest Twilight",
+  "蓝色系":"Blue","灰色系":"Gray","橙色系":"Orange","紫色系":"Purple","粉色系":"Pink","绿色系":"Green","红色系":"Red","咖啡色系":"Brown","黑色系":"Black",
+  "蓝色":"Blue","灰色":"Gray","橙色":"Orange","紫色":"Purple","粉色":"Pink","绿色":"Green","红色":"Red","咖啡":"Brown","黑色":"Black",
+  "亮蓝":"Brilliant Blue","雾蓝":"Misty Blue","天蓝":"Sky Blue","湖蓝":"Lake Blue","浅青":"Light Cyan","青蓝":"Cyan Blue","深蓝":"Deep Blue","蓝紫":"Blue Violet",
+  "宝蓝":"Royal Blue","藏蓝":"Navy Blue","灰蓝":"Gray Blue","淡蓝":"Pale Blue","墨蓝":"Ink Blue","深靛":"Deep Indigo","靛蓝":"Indigo","钴蓝":"Cobalt Blue",
+  "夜蓝":"Midnight Blue","晴蓝":"Clear Blue","正蓝":"True Blue","中蓝":"Medium Blue","海蓝":"Ocean Blue","浅蓝":"Light Blue","烟蓝":"Smoky Blue","品蓝":"Prussian Blue","湛蓝":"Azure Blue",
+  "岩灰":"Stone Gray","浅灰":"Light Gray","银灰":"Silver Gray","中灰":"Medium Gray","淡灰":"Pale Gray","冷灰":"Cool Gray","亚灰":"Muted Gray","青灰":"Blue Gray",
+  "雾灰":"Misty Gray","蓝灰":"Gray Blue","暖灰":"Warm Gray","银蓝":"Silver Blue","锻灰":"Forged Gray","炭灰":"Charcoal Gray","深炭":"Deep Charcoal","墨灰":"Ink Gray","粉灰":"Pink Gray",
+  "橙黄":"Orange Yellow","深橙":"Deep Orange","亮橙":"Bright Orange","橘橙":"Tangerine","赭橙":"Ochre Orange","棕橙":"Brown Orange","驼橙":"Camel Orange","焦橙":"Burnt Orange","砖橙":"Brick Orange","赤橙":"Vermilion",
+  "深紫":"Deep Purple","紫罗兰":"Violet","黑紫":"Black Purple","淡紫":"Pale Purple","宝紫":"Royal Purple","紫":"Purple","柔紫":"Soft Purple","鸢尾":"Iris","浓紫":"Rich Purple","薰衣草":"Lavender","浅紫":"Light Purple","粉紫":"Pink Purple",
+  "玫粉":"Rose Pink","浅粉":"Light Pink","豆粉":"Bean Pink","亮粉":"Bright Pink","桃粉":"Peach Pink",
+  "嫩绿":"Tender Green","翠绿":"Emerald Green","青绿":"Teal Green","碧绿":"Jade Green","墨绿":"Ink Green","草绿":"Grass Green","灰绿":"Gray Green","橄榄":"Olive","浅绿":"Light Green","苔绿":"Moss Green","深青":"Deep Teal","军绿":"Army Green","深碧":"Deep Jade","黄绿":"Yellow Green","黛绿":"Dark Green",
+  "砖红":"Brick Red","赭红":"Ochre Red","棕红":"Brown Red","枣红":"Jujube Red","酒红":"Wine Red","豆沙":"Bean Paste","朱红":"Vermilion",
+  "深咖":"Dark Coffee","浅咖":"Light Coffee","墨黑":"Ink Black","炭黑":"Charcoal Black"
+};
+const EN2ZH=Object.fromEntries(Object.entries(ZH2EN).map(([k,v])=>[v,k]));
+let LANG="zh";try{LANG=localStorage.getItem("obn_lang")==="en"?"en":"zh";}catch(e){}
+const T=zh=>LANG==="en"?(ZH2EN[zh]||zh):zh;
+const colorName=c=>T(c.name);
+const zoneName=z=>T(ZN[z]);
+const zoneLabel=i=>T(["缓冲区","非截击区（厨房）","发球区"][i]);
+function zoneTitle(z){return LANG==="en"?`Select ${zoneName(z)} color`:`选择「${ZN[z]}」颜色`;}
+// 静态文案：只翻译整段等于词条的文本节点，保留内部 span / svg 结构
+function applyStaticDom(){
+  const map=LANG==="en"?ZH2EN:EN2ZH;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{
+    acceptNode(n){
+      const p=n.parentNode&&n.parentNode.nodeName;
+      if(p==="SCRIPT"||p==="STYLE")return NodeFilter.FILTER_REJECT;
+      const k=n.nodeValue.trim();
+      return k&&map[k]?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+    }
+  });
+  let n;while((n=w.nextNode())){const k=n.nodeValue.trim();n.nodeValue=n.nodeValue.replace(k,map[k]);}
+  document.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el=>{
+    ["placeholder","title","aria-label"].forEach(a=>{const v=el.getAttribute(a);if(v&&map[v.trim()])el.setAttribute(a,map[v.trim()]);});
+  });
+}
+function applyLang(){
+  const tg=$("#langToggle");if(tg)tg.textContent=LANG==="en"?"中":"EN";
+  document.body.classList.toggle("lang-en",LANG==="en");
+  applyStaticDom();                    // 静态文本节点（保留内部 span / svg 结构）
+  syncUI();                            // 分区色值、尺寸、图例、清单、推荐色、重绘
+  if(state.zone!=null)buildPalette();  // 选色面板 / 桌面色带（含自定义面板）
+  // 弹窗动态标题
+  $("#modalTitle").textContent=(state.zone!=null&&$("#colorBody").style.display!=="none")?zoneTitle(state.zone):T("选择颜色");
+  $("#ipTitle").textContent=(state.zone!=null)?T("正在选择 · ")+zoneName(state.zone):T("选择颜色");
+  if(exportCanvas&&$("#resultMask").classList.contains("on"))showResult();
+  try{localStorage.setItem("obn_lang",LANG);}catch(e){}
+}
+function toggleLang(){LANG=LANG==="en"?"zh":"en";applyLang();}
+
+
 const CUSTOM_NAME="自定义色",CUSTOM_TAG="自定义";
 const QUICK_COLORS=["#2192C0","#2C3E50","#7F8C8D","#C0392B","#E67E22","#F1C40F","#27AE60","#8E44AD","#EC7063","#F5B041","#1ABC9C","#34495E"];
 const isHex=v=>typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v);
 const normHex=v=>{let s=String(v||"").trim().replace(/^#/,"");if(/^[0-9a-fA-F]{3}$/.test(s))s=s.split("").map(c=>c+c).join("");return /^[0-9a-fA-F]{6}$/.test(s)?"#"+s.toUpperCase():null;};
 function getColor(id){
-  if(isHex(id))return{id,name:CUSTOM_NAME,hex:id.toUpperCase(),custom:true};
-  for(const f of CONFIG.palette)for(const c of f.colors)if(c.id===id)return c;
-  return{id,name:"未识别",hex:"#B9B9B9"};
+  if(isHex(id))return{id,name:T(CUSTOM_NAME),hex:id.toUpperCase(),custom:true};
+  for(const f of CONFIG.palette)for(const c of f.colors)if(c.id===id)return Object.assign({},c,{name:T(c.name)});
+  return{id,name:T("未识别"),hex:"#B9B9B9"};
 }
-function getSize(){return state.size==="custom"?{label:`自定义 ${state.custom.w}×${state.custom.h} 米`,w:state.custom.w,h:state.custom.h}:CONFIG.sizes[state.size];}
+function getSize(){
+  if(state.size==="custom")return{label:LANG==="en"?`Custom ${state.custom.w}×${state.custom.h} m`:`自定义 ${state.custom.w}×${state.custom.h} 米`,w:state.custom.w,h:state.custom.h};
+  const b=CONFIG.sizes[state.size];return{w:b.w,h:b.h,label:T(b.label)};
+}
 function presetColors(name){const p=CONFIG.presets.find(x=>x.name===name)||CONFIG.presets[0];return{buffer:p.buffer,kitchen:p.kitchen,service:p.service};}
 function lum(hex){const h=hex.replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return 0.299*r+0.587*g+0.114*b;}
 
@@ -866,7 +974,7 @@ Object.keys(CONFIG.logos).forEach(k=>{const L=CONFIG.logos[k];if(L.type==="image
 function buildPresets(){
   $("#presets").innerHTML=state.presets.map((p,i)=>{
     const on=["buffer","kitchen","service"].every(z=>state.colors[z]===p[z]);
-    return `<div class="preset ${on?'on':''}" data-i="${i}"><div class="bars"><i style="background:${getColor(p.buffer).hex}"></i><i style="background:${getColor(p.kitchen).hex}"></i><i style="background:${getColor(p.service).hex}"></i></div><div class="nm">${p.name}</div></div>`;
+    return `<div class="preset ${on?'on':''}" data-i="${i}"><div class="bars"><i style="background:${getColor(p.buffer).hex}"></i><i style="background:${getColor(p.kitchen).hex}"></i><i style="background:${getColor(p.service).hex}"></i></div><div class="nm">${T(p.name)}</div></div>`;
   }).join("");
   $$("#presets .preset").forEach(el=>el.onclick=()=>{
     const p=state.presets[+el.dataset.i];
@@ -929,22 +1037,22 @@ function bandFamIndex(){
 function customPickerHTML(curHex){
   const h=isHex(curHex)?curHex:"#2192C0";
   return `<div class="cpick">
-    <div class="cpick-head"><span class="cpick-eyebrow">CUSTOM COLOR</span><b>自定义颜色 · 调色生产</b></div>
+    <div class="cpick-head"><span class="cpick-eyebrow">CUSTOM COLOR</span><b>${T("自定义颜色 · 调色生产")}</b></div>
     <div class="cpick-main">
       <div class="cpick-swatch" id="cpSwatch" style="background:${h}"><span id="cpSwatchTxt">${h}</span></div>
       <div class="cpick-ctrl">
-        <label class="cpick-lab">拖动选取颜色</label>
+        <label class="cpick-lab">${T("拖动选取颜色")}</label>
         <div class="cpick-sv" id="cpSv"><span class="cpick-sv-dot" id="cpSvDot"></span></div>
         <div class="cpick-hue" id="cpHue"><span class="cpick-hue-dot" id="cpHueDot"></span></div>
-        <label class="cpick-lab">或输入 HEX 色值</label>
-        <div class="cpick-hex"><span>#</span><input id="cpHex" maxlength="6" value="${h.slice(1)}" spellcheck="false" aria-label="HEX色值"></div>
+        <label class="cpick-lab">${T("或输入 HEX 色值")}</label>
+        <div class="cpick-hex"><span>#</span><input id="cpHex" maxlength="6" value="${h.slice(1)}" spellcheck="false" aria-label="${T("HEX色值")}"></div>
       </div>
     </div>
-    <button class="cpick-apply" id="cpApply" type="button">应用到此区域</button>
-    <div class="cpick-quick"><label class="cpick-lab">常用色快速选取</label><div class="cpick-qgrid">
+    <button class="cpick-apply" id="cpApply" type="button">${T("应用到此区域")}</button>
+    <div class="cpick-quick"><label class="cpick-lab">${T("常用色快速选取")}</label><div class="cpick-qgrid">
       ${QUICK_COLORS.map(c=>`<button class="cpick-q ${c.toUpperCase()===h?'on':''}" type="button" data-hex="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}
     </div></div>
-    <div class="cpick-note">自定义颜色需人工调色，最终以实物打样为准。</div>
+    <div class="cpick-note">${T("自定义颜色需人工调色，最终以实物打样为准。")}</div>
   </div>`;
 }
 /* HSV <-> HEX（自绘取色器用） */
@@ -970,13 +1078,31 @@ function bindDrag(el,fn){
   el.addEventListener("pointerdown",e=>{el.setPointerCapture(e.pointerId);move(e);e.preventDefault();});
   el.addEventListener("pointermove",e=>{if(el.hasPointerCapture(e.pointerId))move(e);});
 }
+/* 自定义取色实时预览：进入时记录原色，拖动时临时应用并即时重绘，未点「应用」则还原 */
+let customOrigColor=undefined,customOrigZone=null,liveTimer=0;
+function liveApply(hex){
+  // 临时把颜色应用到当前区并即时重绘球场（不走补间，跟手；网页 canvas 直接重绘不会闪）
+  if(customOrigColor===undefined){customOrigColor=state.colors[state.zone];customOrigZone=state.zone;}
+  state.colors[state.zone]=hex;
+  if(liveTimer)return;                    // 约每 60ms 重绘一次，避免拖动卡顿
+  liveTimer=setTimeout(()=>{liveTimer=0;drawFor(getSize());},60);
+}
+function revertCustom(){
+  if(customOrigColor===undefined)return;
+  if(customOrigZone)state.colors[customOrigZone]=customOrigColor;
+  customOrigColor=undefined;customOrigZone=null;
+  if(liveTimer){clearTimeout(liveTimer);liveTimer=0;}
+  draw();                                 // 还原到进入自定义前的配色
+}
 function bindCustomPicker(root){
   const swatch=root.querySelector("#cpSwatch"),txt=root.querySelector("#cpSwatchTxt");
   const sv=root.querySelector("#cpSv"),svDot=root.querySelector("#cpSvDot");
   const hue=root.querySelector("#cpHue"),hueDot=root.querySelector("#cpHueDot");
   const hexIn=root.querySelector("#cpHex"),apply=root.querySelector("#cpApply");
   let H=210,S=.55,V=.75,current="#2192C0";
-  const paint=h=>{
+  // 进入取色器即记住当前区原色（已记住则不覆盖，避免重建时丢失）
+  if(customOrigColor===undefined){customOrigColor=state.colors[state.zone];customOrigZone=state.zone;}
+  const paint=(h,live)=>{
     current=h;[H,S,V]=hexToHsv(h);
     swatch.style.background=h;txt.textContent=h;txt.style.color=lum(h)>150?"#1f2d3d":"#fff";
     hexIn.value=h.slice(1);
@@ -984,21 +1110,24 @@ function bindCustomPicker(root){
     svDot.style.left=(S*100)+"%";svDot.style.top=((1-V)*100)+"%";
     hueDot.style.left=(H/360)*100+"%";
     root.querySelectorAll(".cpick-q").forEach(b=>b.classList.toggle("on",b.dataset.hex.toUpperCase()===h));
+    if(live)liveApply(h);
   };
-  const fromHSV=()=>paint(hsvToHex(H,S,V));
+  const fromHSV=()=>paint(hsvToHex(H,S,V),true);
   bindDrag(sv,(x,y)=>{S=x;V=1-y;fromHSV();});
   bindDrag(hue,x=>{H=x*360;fromHSV();});
-  hexIn.oninput=()=>{const v=hexIn.value.trim();if(/^[0-9a-fA-F]{6}$/.test(v))paint("#"+v.toUpperCase());};
+  hexIn.oninput=()=>{const v=hexIn.value.trim();if(/^[0-9a-fA-F]{6}$/.test(v))paint("#"+v.toUpperCase(),true);};
   hexIn.onblur=()=>{hexIn.value=current.slice(1);};
-  root.querySelectorAll(".cpick-q").forEach(b=>b.onclick=()=>paint(b.dataset.hex.toUpperCase()));
+  root.querySelectorAll(".cpick-q").forEach(b=>b.onclick=()=>paint(b.dataset.hex.toUpperCase(),true));
   apply.onclick=()=>{
     const typed=normHex("#"+hexIn.value);
     const h=typed||current;
     state.colors[state.zone]=h;
+    customOrigColor=undefined;customOrigZone=null;   // 已应用：确认，关闭时不再还原
+    if(liveTimer){clearTimeout(liveTimer);liveTimer=0;}
     buildPalette();syncUI();
-    toast(`已应用自定义色 ${h}`);
+    toast(T("已应用自定义色 ")+h);
   };
-  paint(current);
+  paint(current,false);
 }
 /* 桌面端：底部悬浮色带（当前色系 13 列 × 2 行全展开 + 九宫格色系） */
 const FAM_SHORT={"蓝色系":"蓝色","灰色系":"灰色","橙色系":"橙色","紫色系":"紫色","粉色系":"粉色","绿色系":"绿色","红色系":"红色","咖啡色系":"咖啡","黑色系":"黑色"};
@@ -1023,13 +1152,13 @@ function buildBand(){
   const box=$("#ipSlot"),cur=state.colors[state.zone],cc=getColor(cur);
   const fi=bandFamIndex(),fam=CONFIG.palette[fi];
   const sorted=fam.colors.slice().sort((a,b)=>lum(b.hex)-lum(a.hex));
-  const zoneName={buffer:"缓冲区",kitchen:"非截击区",service:"发球区"}[state.zone];
+  const zoneName=T({buffer:"缓冲区",kitchen:"非截击区",service:"发球区"}[state.zone]);
   const isCustom=state.fam===CUSTOM_TAG;
   const midHTML=isCustom
-    ? `<div class="band-cap"><b>自定义颜色</b><span>取色器 · 调色生产</span></div><div class="band-cpick" id="bandCpick"></div>`
-    : `<div class="band-cap"><b>${fam.family}</b><span>${fam.colors.length} 色 · 由浅到深</span></div>
+    ? `<div class="band-cap"><b>${T("自定义颜色")}</b><span>${T("取色器 · 调色生产")}</span></div><div class="band-cpick" id="bandCpick"></div>`
+    : `<div class="band-cap"><b>${T(fam.family)}</b><span>${fam.colors.length} ${T("色")} · ${T("由浅到深")}</span></div>
       <div class="band-grid">
-        ${sorted.map((c,i)=>`<div class="bsw ${c.id===cur?"sel":""}" data-id="${c.id}" title="${c.name} · ${c.id}" style="background:${c.hex};--i:${i}"><span class="tick">${c.id===cur?TICK:""}</span></div>`).join("")}
+        ${sorted.map((c,i)=>`<div class="bsw ${c.id===cur?"sel":""}" data-id="${c.id}" title="${T(c.name)} · ${c.id}" style="background:${c.hex};--i:${i}"><span class="tick">${c.id===cur?TICK:""}</span></div>`).join("")}
       </div>`;
   box.innerHTML=`<div class="band ${isCustom?'band-custom':''}">
     <div class="band-lab">
@@ -1041,12 +1170,12 @@ function buildBand(){
     <div class="band-mid">${midHTML}</div>
     <div class="band-sep"></div>
     <div class="band-fams">
-      <div class="band-cap"><b>全部色系</b><span>${CONFIG.palette.length} 组</span><button class="bfam-custom ${isCustom?"on":""}" data-fam="${CUSTOM_TAG}" type="button">✦ 自定义颜色</button></div>
+      <div class="band-cap"><b>${T("全部色系")}</b><span>${CONFIG.palette.length} ${T("组")}</span><button class="bfam-custom ${isCustom?"on":""}" data-fam="${CUSTOM_TAG}" type="button">✦ ${T("自定义颜色")}</button></div>
       <div class="bfgrid">
-        ${CONFIG.palette.map((f,i)=>`<button class="bfam ${(!isCustom&&i===fi)?"on":""}" data-fam="${f.family}" type="button"><i style="background:${famDot(f)}"></i>${FAM_SHORT[f.family]||f.family}<em>${f.colors.length}</em></button>`).join("")}
+        ${CONFIG.palette.map((f,i)=>`<button class="bfam ${(!isCustom&&i===fi)?"on":""}" data-fam="${f.family}" type="button"><i style="background:${famDot(f)}"></i>${T(FAM_SHORT[f.family]||f.family)}<em>${f.colors.length}</em></button>`).join("")}
       </div>
     </div>
-    <button class="band-x" type="button" aria-label="收起">×</button>
+    <button class="band-x" type="button" aria-label="${T("收起")}">×</button>
   </div>`;
   box.querySelectorAll(".bsw").forEach(el=>{
     el.addEventListener("click",e=>{
@@ -1059,6 +1188,7 @@ function buildBand(){
   box.querySelectorAll(".bfam,.bfam-custom").forEach(el=>{
     el.addEventListener("click",e=>{
       e.stopPropagation();
+      if(state.fam===CUSTOM_TAG)revertCustom();
       state.fam=el.dataset.fam;
       buildBand();
     });
@@ -1073,14 +1203,14 @@ function buildBand(){
 function buildPalette(){
   if(isWide()){buildBand();return;}
   const cur=state.colors[state.zone],c=getColor(cur);
-  $("#chosen").innerHTML=`<span class="dot" style="background:${c.hex}"></span>已选：${c.name} · ${c.id}`;
+  $("#chosen").innerHTML=`<span class="dot" style="background:${c.hex}"></span>${T("已选：")}${c.name} · ${c.id}`;
   const fams=["全部",...CONFIG.palette.map(f=>f.family)];
-  $("#tabs").innerHTML=fams.map(f=>`<button class="tab ${f===state.fam?'on':''}" data-fam="${f}">${f}</button>`).join("");
+  $("#tabs").innerHTML=fams.map(f=>`<button class="tab ${f===state.fam?'on':''}" data-fam="${f}">${T(f)}</button>`).join("");
   const hdc=$("#hdCustom");
   if(hdc)hdc.classList.toggle("on",state.fam===CUSTOM_TAG);
   const sm=$("#sheetModal");
   if(sm)sm.classList.toggle("custom-mode",state.fam===CUSTOM_TAG);
-  $$("#tabs .tab").forEach(el=>el.onclick=()=>{state.fam=el.dataset.fam;$("#palette").scrollTop=0;buildPalette();});
+  $$("#tabs .tab").forEach(el=>el.onclick=()=>{if(state.fam===CUSTOM_TAG)revertCustom();state.fam=el.dataset.fam;$("#palette").scrollTop=0;buildPalette();});
   if(state.fam===CUSTOM_TAG){
     $("#palette").innerHTML=customPickerHTML(isHex(cur)?cur:getColor(cur).hex);
     bindCustomPicker($("#palette"));
@@ -1089,8 +1219,8 @@ function buildPalette(){
   const list=state.fam==="全部"?CONFIG.palette:CONFIG.palette.filter(f=>f.family===state.fam);
   $("#palette").innerHTML=list.map(f=>{
     const sorted=f.colors.slice().sort((a,b)=>lum(b.hex)-lum(a.hex)); // 从浅到深
-    return `<div class="fam"><div class="fam-hd"><i style="background:${sorted[Math.floor(sorted.length/2)].hex}"></i>${f.family} <span style="font-weight:400;color:var(--ink-3)">· ${sorted.length} 色</span></div><div class="swatches">
-      ${sorted.map(c=>`<div class="swcell"><div class="sw ${c.id===cur?'sel':''}" data-id="${c.id}" title="${c.name} · ${c.id}" style="background:${c.hex}"><span class="tick">${c.id===cur?TICK:''}</span></div><div class="swnm ${c.id.length>7?'long':''}">${c.id}</div></div>`).join('')}
+    return `<div class="fam"><div class="fam-hd"><i style="background:${sorted[Math.floor(sorted.length/2)].hex}"></i>${T(f.family)} <span style="font-weight:400;color:var(--ink-3)">· ${sorted.length} ${T("色")}</span></div><div class="swatches">
+      ${sorted.map(c=>`<div class="swcell"><div class="sw ${c.id===cur?'sel':''}" data-id="${c.id}" title="${T(c.name)} · ${c.id}" style="background:${c.hex}"><span class="tick">${c.id===cur?TICK:''}</span></div><div class="swnm ${c.id.length>7?'long':''}">${c.id}</div></div>`).join('')}
     </div></div>`;
   }).join('');
   // 选色后可连续挑：不自动收起；桌面端点 × / 空白处 / 再点同一分区按钮才折叠
@@ -1107,9 +1237,10 @@ const UA=(navigator.userAgent||"").toLowerCase();
 const IN_APP=/micromessenger|dingtalk|mqqbrowser|weibo|alipayclient/.test(UA);
 const IS_TOUCH=(navigator.maxTouchPoints||0)>0||("ontouchstart" in window);
 function openColor(z){
+  revertCustom();
   state.zone=z;state.fam=isWide()?CONFIG.palette[0].family:"全部";
-  $("#modalTitle").textContent=`选择「${ZN[z]}」颜色`;
-  $("#ipTitle").textContent=`正在选择 · ${ZN[z]}`;
+  $("#modalTitle").textContent=zoneTitle(z);
+  $("#ipTitle").textContent=T("正在选择 · ")+zoneName(z);
   $("#colorBody").style.display="";$("#sizeBody").style.display="none";
   $("#hdCustom").style.display="";
   buildPalette();
@@ -1128,12 +1259,13 @@ function openColor(z){
   }
 }
 function closeColor(){
+  revertCustom();
   $("#inlinePalette").classList.remove("on");
   document.querySelector(".app").classList.remove("band-on");
   $$("#zones .zone").forEach(el=>el.classList.remove("editing"));
   closeMask();
 }
-function openSize(){state.zone=null;$("#inlinePalette").classList.remove("on");$("#modalTitle").textContent="自定义场地尺寸";$("#colorBody").style.display="none";$("#hdCustom").style.display="none";$("#sizeBody").style.display="";$("#sheetModal").classList.remove("pick-mode");$("#inW").value="";$("#inH").value="";$("#sizeErr").textContent="比赛区固定 6.10×13.41 米，输入尺寸需不小于此。";$("#sizeErr").style.color="#c0392b";openMask();}
+function openSize(){state.zone=null;$("#inlinePalette").classList.remove("on");$("#modalTitle").textContent=T("自定义场地尺寸");$("#colorBody").style.display="none";$("#hdCustom").style.display="none";$("#sizeBody").style.display="";$("#sheetModal").classList.remove("pick-mode");$("#inW").value="";$("#inH").value="";$("#sizeErr").textContent=T("比赛区固定 6.10×13.41 米，输入尺寸需不小于此。");$("#sizeErr").style.color="#c0392b";openMask();}
 function openMask(){$("#mask").classList.add("on");}
 function closeMask(){$("#mask").classList.remove("on");$("#sheetModal").classList.remove("pick-mode");}
 
@@ -1141,17 +1273,17 @@ function syncUI(skipDraw){
   ["buffer","kitchen","service"].forEach(z=>{const c=getColor(state.colors[z]);$("#sw-"+z).style.background=c.hex;$("#txt-"+z).innerHTML=`<b>${c.name}</b> · ${c.id}`;});
   $$("#sizes .size").forEach(el=>el.classList.toggle("on",el.dataset.size===state.size));
   $("#pvSize").textContent=getSize().label;$("#resultSize").textContent=getSize().label;
-  $("#legend").innerHTML=["buffer","kitchen","service"].map(z=>{const c=getColor(state.colors[z]);return`<span><i style="background:${c.hex}"></i>${ZN[z]}</span>`;}).join('');
+  $("#legend").innerHTML=["buffer","kitchen","service"].map(z=>{const c=getColor(state.colors[z]);return`<span><i style="background:${c.hex}"></i>${zoneName(z)}</span>`;}).join('');
   buildPresets();buildSheet();if(!skipDraw)draw();
 }
 function buildSheet(){
   const rows=[["场地尺寸",`<b>${getSize().label}</b>`,null],
     ...["buffer","kitchen","service"].map(z=>{const c=getColor(state.colors[z]);return[ZN[z],`${c.name} <small>${c.id}</small>`,c.hex];})];
-  $("#sheet").innerHTML=rows.map(([k,v,hex])=>`<div class="cell"><div class="k">${k}</div><div class="v">${hex?`<span class="dot" style="background:${hex}"></span>`:''}${v}</div></div>`).join('');
+  $("#sheet").innerHTML=rows.map(([k,v,hex])=>`<div class="cell"><div class="k">${T(k)}</div><div class="v">${hex?`<span class="dot" style="background:${hex}"></span>`:''}${v}</div></div>`).join('');
   const hd=$("#hdSheet");
   if(hd)hd.innerHTML=rows.map(([k,v,hex])=>{
     const short=(k==="非截击区（厨房）")?"非截击区":k;
-    return `<div class="hds-cell"><div class="hds-k" title="${k}">${short}</div><div class="hds-v" title="${v.replace(/<[^>]+>/g,'')}">${hex?`<i style="background:${hex}"></i>`:''}${v}</div></div>`;
+    return `<div class="hds-cell"><div class="hds-k" title="${T(k)}">${T(short)}</div><div class="hds-v" title="${v.replace(/<[^>]+>/g,'')}">${hex?`<i style="background:${hex}"></i>`:''}${v}</div></div>`;
   }).join('');
 }
 
@@ -1220,12 +1352,12 @@ function drawDimensions(g,G,s){
   g.beginPath();g.moveTo(x1,yBot+2);g.lineTo(x1,yLen+ah);g.moveTo(x2,yBot+2);g.lineTo(x2,yLen+ah);
   g.moveTo(x2+2,yTop);g.lineTo(xWid+ah,yTop);g.moveTo(x2+2,yBot);g.lineTo(xWid+ah,yBot);g.stroke();g.globalAlpha=1;
   arrowH(x1,x2,yLen);arrowV(yTop,yBot,xWid);
-  const fs=Math.max(13,G.W*0.017);
+  const fs=Math.max(13,G.W*0.017),unit=T("米");
   g.font=`600 ${fs}px -apple-system,"PingFang SC",sans-serif`;g.textAlign="center";g.textBaseline="middle";
-  const lw2=(s.h+' 米').length*fs*0.62+14,lh=fs+10;
-  g.fillStyle="#fff";g.fillRect((x1+x2)/2-lw2/2,yLen-lh/2,lw2,lh);g.fillStyle="#161a22";g.fillText(`${s.h} 米`,(x1+x2)/2,yLen);
+  const lw2=(s.h+' '+unit).length*fs*0.62+14,lh=fs+10;
+  g.fillStyle="#fff";g.fillRect((x1+x2)/2-lw2/2,yLen-lh/2,lw2,lh);g.fillStyle="#161a22";g.fillText(`${s.h} ${unit}`,(x1+x2)/2,yLen);
   g.save();g.translate(xWid,(yTop+yBot)/2);g.rotate(-Math.PI/2);
-  const lw3=(s.w+' 米').length*fs*0.62+14;g.fillStyle="#fff";g.fillRect(-lw3/2,-lh/2,lw3,lh);g.fillStyle="#161a22";g.fillText(`${s.w} 米`,0,0);g.restore();
+  const lw3=(s.w+' '+unit).length*fs*0.62+14;g.fillStyle="#fff";g.fillRect(-lw3/2,-lh/2,lw3,lh);g.fillStyle="#161a22";g.fillText(`${s.w} ${unit}`,0,0);g.restore();
 }
 function stageW(){
   const st=document.querySelector(".canvas-stage");
@@ -1295,6 +1427,12 @@ function animateSize(from,to,dur=380){
 function download(canvas,name){const a=document.createElement("a");a.download=name;a.href=canvas.toDataURL("image/png");a.click();}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2200);}
 function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+/* 自适应字号：英文较中文长，按可用宽度自动缩小到不溢出（下限 minPx） */
+function fitFont(g,text,weight,basePx,minPx,maxW){
+  let px=basePx;g.font=`${weight} ${px}px -apple-system,"PingFang SC",sans-serif`;
+  while(px>minPx&&g.measureText(text).width>maxW){px-=1;g.font=`${weight} ${px}px -apple-system,"PingFang SC",sans-serif`;}
+  return px;
+}
 
 /* 高端导出：品牌头 + 球场 + 卡片式清单 + 温馨提示 + 签字栏 */
 function exportEffect(){
@@ -1311,10 +1449,9 @@ function exportEffect(){
     G.x=Math.round((W-RW-G.w)/2);
   }
   const PAD=G.x;
-  // 目标输出锁定 1685×948（你要的展示大小），并直接在该分辨率上 1:1 渲染，
-  // 不做"放大再缩小"的重采样 —— 文字/线条按最终像素精确光栅化，最锐利不虚。
-  const OUT_W=1685,OUT_H=948;
-  const SS=OUT_W/W; // ≈1.053，逻辑坐标 → 输出像素
+  // 高清输出 3200×1800：逻辑画布 1600×900 按 2 倍渲染，文字以矢量光栅化后物理像素翻倍，放大依旧清晰
+  const OUT_W=3200,OUT_H=1800;
+  const SS=OUT_W/W; // =2，逻辑坐标 → 输出像素
   const tmp=document.createElement("canvas");
   tmp.width=OUT_W;tmp.height=OUT_H;
   const g=tmp.getContext("2d");g.scale(SS,SS);
@@ -1334,19 +1471,19 @@ function exportEffect(){
   const c0=isLight?toHex(mix(rgb,[255,255,255],.60)):toHex(mix(rgb,[12,20,30],.68));
   const c1=isLight?toHex(mix(rgb,[255,255,255],.42)):toHex(mix(rgb,[24,40,58],.42));
   const fg=isLight?'#1f3448':'#fff';
-  const fgSub=isLight?'rgba(31,52,72,.55)':'rgba(255,255,255,.55)';
-  const fgDate=isLight?'rgba(31,52,72,.7)':'rgba(255,255,255,.7)';
+  const fgSub=isLight?'rgba(31,52,72,.78)':'rgba(255,255,255,.78)';
+  const fgDate=isLight?'rgba(31,52,72,.88)':'rgba(255,255,255,.88)';
   const grd=g.createLinearGradient(0,0,W,HEAD);grd.addColorStop(0,c0);grd.addColorStop(1,c1);
   g.fillStyle=grd;g.fillRect(0,0,W,HEAD);
   g.fillStyle='#c8a45c';g.fillRect(PAD,32,4.5,56);
   // logo：浅色图头用深蓝版，深色图头用白色版
   const logoImg=isLight?$("#brandLogo"):$("#brandLogoWhite");
-  if(logoImg&&logoImg.complete&&logoImg.naturalWidth>0){g.drawImage(logoImg,PAD+18,33,176,39);}else{g.fillStyle=fg;g.font='700 28px -apple-system,"PingFang SC",sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText('欧百娜',PAD+18,52);}
-  g.textAlign='left';g.textBaseline='middle';g.fillStyle=fg;g.font='700 29px -apple-system,"PingFang SC",sans-serif';g.fillText('匹克球地胶 · 配色方案',PAD+212,47);
-  g.fillStyle=fgSub;g.font='500 13.5px -apple-system,sans-serif';g.fillText('PICKLEBALL COURT  /  COLOR SCHEME',PAD+214,78);
+  if(logoImg&&logoImg.complete&&logoImg.naturalWidth>0){g.drawImage(logoImg,PAD+18,33,176,39);}else{g.fillStyle=fg;g.font='700 29px -apple-system,"PingFang SC",sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(T("欧百娜"),PAD+18,52);}
+  g.textAlign='left';g.textBaseline='middle';g.fillStyle=fg;g.font='700 30px -apple-system,"PingFang SC",sans-serif';g.fillText(T("匹克球地胶 · 配色方案"),PAD+212,47);
+  g.fillStyle=fgSub;g.font='600 15px -apple-system,sans-serif';g.fillText('PICKLEBALL COURT  /  COLOR SCHEME',PAD+214,78);
   const now=new Date();const p2=n=>String(n).padStart(2,'0');const dateStr=`${now.getFullYear()}.${p2(now.getMonth()+1)}.${p2(now.getDate())} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
-  g.textAlign='right';g.fillStyle=fgDate;g.font='500 14px -apple-system,sans-serif';g.fillText('方案日期   '+dateStr,W-PAD,38);
-  const badge=s.label.replace(/\s/g,'');g.font='600 16px -apple-system,"PingFang SC",sans-serif';
+  g.textAlign='right';g.fillStyle=fgDate;g.font='600 15px -apple-system,sans-serif';g.fillText(T("方案日期")+'   '+dateStr,W-PAD,38);
+  const badge=s.label.replace(/\s/g,'');g.font='700 17px -apple-system,"PingFang SC",sans-serif';
   const bw=g.measureText(badge).width+34;g.fillStyle=isLight?'rgba(255,255,255,.5)':'rgba(255,255,255,.12)';rr(g,W-PAD-bw,56,bw,34,17);g.fill();
   g.strokeStyle=isLight?'rgba(31,52,72,.35)':'rgba(200,164,92,.6)';g.lineWidth=1;g.stroke();g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(badge,W-PAD-bw/2,73);
 
@@ -1358,10 +1495,10 @@ function exportEffect(){
   const rx=W-RW+PADR,rw=RW-2*PADR;
   g.textAlign='left';g.textBaseline='middle';
   g.fillStyle='#c8a45c';g.fillRect(rx,HEAD+34,3,26);
-  g.fillStyle='#1f3448';g.font='700 24px -apple-system,"PingFang SC",sans-serif';g.fillText('配色清单',rx+14,HEAD+48);
-  g.fillStyle='#b0b7c1';g.font='500 13px -apple-system,sans-serif';g.fillText('COLOR PALETTE  ·  '+s.label,rx+14,HEAD+76);
+  g.fillStyle='#1f3448';g.font='700 26px -apple-system,"PingFang SC",sans-serif';g.fillText(T("配色清单"),rx+14,HEAD+48);
+  g.fillStyle='#7d8794';g.font='600 15px -apple-system,sans-serif';g.fillText('COLOR PALETTE  ·  '+s.label,rx+14,HEAD+76);
 
-  const zones=['buffer','kitchen','service'],names=['缓冲区','非截击区（厨房）','发球区'];
+  const zones=['buffer','kitchen','service'],names=[zoneLabel(0),zoneLabel(1),zoneLabel(2)];
   // 三张卡片跟随球场垂直可用区等比收紧，整体居中
   const cardGap=18,cardTop=bandTop+8,cardBot=bandBot-8;
   const cardH=(cardBot-cardTop-cardGap*2)/3;
@@ -1371,23 +1508,23 @@ function exportEffect(){
     g.strokeStyle='#e6ecf2';g.lineWidth=1;g.stroke();
     const sw=Math.min(150,cardH-36),sx=rx+16,syy=y+(cardH-sw)/2;
     g.save();rr(g,sx,syy,sw,sw,10);g.clip();g.fillStyle=c.hex;g.fillRect(sx,syy,sw,sw);g.restore();
-    const tx=sx+sw+18;
+    const tx=sx+sw+18,avail=rx+rw-tx-8;
     g.textAlign='left';
-    g.fillStyle='#98a1ae';g.font='500 15px -apple-system,"PingFang SC",sans-serif';g.fillText(names[i],tx,y+cardH*0.31);
-    g.fillStyle='#1f3448';g.font='700 23px -apple-system,"PingFang SC",sans-serif';g.fillText(c.name,tx,y+cardH*0.50);
-    g.fillStyle='#5b6472';g.font='500 16px -apple-system,sans-serif';g.fillText((c.custom?'HEX  ':'色号  ')+c.id,tx,y+cardH*0.70);
+    g.fillStyle='#6b7480';fitFont(g,names[i],600,16,11,avail);g.fillText(names[i],tx,y+cardH*0.30);
+    g.fillStyle='#1f3448';fitFont(g,c.name,700,25,15,avail);g.fillText(c.name,tx,y+cardH*0.51);
+    g.fillStyle='#4b5563';const codeLine=(c.custom?'HEX  ':T("色号")+'  ')+c.id;fitFont(g,codeLine,600,18,13,avail);g.fillText(codeLine,tx,y+cardH*0.72);
   });
 
   // ---- FOOTER（温馨提示并入灰色页脚空白处，去掉黄框）----
   const fy=H-FOOT;
   g.fillStyle='#eef1f5';g.fillRect(0,fy,W,FOOT);
-  g.textAlign='left';g.textBaseline='middle';g.fillStyle='#5b6472';g.font='600 15px -apple-system,"PingFang SC",sans-serif';g.fillText('匹克球地胶 · 配色工具',PAD,fy+25);
-  g.fillStyle='#98a1ae';g.font='500 12px -apple-system,sans-serif';g.fillText('PICKLEBALL COURT COLOR STUDIO',PAD,fy+45);
+  g.textAlign='left';g.textBaseline='middle';  g.fillStyle='#4b5563';g.font='700 17px -apple-system,"PingFang SC",sans-serif';g.fillText(T("匹克球地胶 · 配色工具"),PAD,fy+24);
+  g.fillStyle='#6b7480';g.font='600 14px -apple-system,sans-serif';g.fillText('PICKLEBALL COURT COLOR STUDIO',PAD,fy+46);
   // 温馨提示：页脚中部空白处（含自定义色时叠加调色提示）
   const hasCustom=["buffer","kitchen","service"].some(z=>getColor(state.colors[z]).custom);
-  g.textAlign='center';g.fillStyle='#9aa2ad';g.font='500 13.5px -apple-system,"PingFang SC",sans-serif';
-  g.fillText(hasCustom?'* 含自定义色需人工调色，配色仅供参考，最终以实物打样为准。':'* 本配色方案仅供参考，最终颜色以实际生产打样为准。',W/2,fy+34);
-  g.textAlign='right';g.fillStyle='#8a919c';g.font='500 14.5px -apple-system,sans-serif';g.fillText('生成日期：'+dateStr,W-PAD,fy+35);
+  g.textAlign='center';g.fillStyle='#6f7885';g.font='600 16px -apple-system,"PingFang SC",sans-serif';
+  g.fillText(T(hasCustom?'* 含自定义色需人工调色，配色仅供参考，最终以实物打样为准。':'* 本配色方案仅供参考，最终颜色以实际生产打样为准。'),W/2,fy+34);
+  g.textAlign='right';g.fillStyle='#69717d';g.font='600 16px -apple-system,sans-serif';g.fillText(T("生成日期：")+dateStr,W-PAD,fy+36);
 
   // 成品圆角裁剪（tmp 已是最终 1685×948 分辨率，只做圆角，不再重采样）
   const R=Math.round(18*SS);
@@ -1395,7 +1532,7 @@ function exportEffect(){
   out.width=tmp.width;out.height=tmp.height;
   const og=out.getContext("2d");
   og.save();rr(og,0,0,out.width,out.height,R);og.clip();og.drawImage(tmp,0,0);og.restore();
-  exportCanvas=out;exportName=`匹克球配色方案_${s.label.replace(/\s/g,'')}.png`;
+  exportCanvas=out;exportName=`${T("匹克球配色方案_")}${s.label.replace(/\s/g,'')}.png`;
   showResult();
 }
 let exportCanvas=null,exportName="";
@@ -1406,23 +1543,23 @@ function showResult(){
   isLongPress=IN_APP;
   $("#resultMask").classList.toggle("lp",isLongPress);
   const mobileTip=IN_APP&&IS_TOUCH;
-  $("#saveTipTitle").textContent=mobileTip?"长按上方图片，选择「保存图片」":"右键点击上方图片，选择「图片另存为」";
-  $("#saveTipSub").textContent=mobileTip
+  $("#saveTipTitle").textContent=T(mobileTip?"长按上方图片，选择「保存图片」":"右键点击上方图片，选择「图片另存为」");
+  $("#saveTipSub").textContent=T(mobileTip
     ?"保存后可在相册查看，直接发给客户或同事；若长按没反应，请点右上角「···」选择在浏览器中打开"
-    :"微信 / 钉钉内置浏览器不支持直接下载，用浏览器打开后点击按钮即可保存";
+    :"微信 / 钉钉内置浏览器不支持直接下载，用浏览器打开后点击按钮即可保存");
   $("#resultMask").classList.add("on");
 }
 let isLongPress=false;
 function copySheet(){
   const s=getSize();
-  const t=["【匹克球地胶 · 配色方案】",`场地尺寸：${s.label}`,
-    `缓冲区：${getColor(state.colors.buffer).name} ${getColor(state.colors.buffer).id}`,
-    `非截击区（厨房）：${getColor(state.colors.kitchen).name} ${getColor(state.colors.kitchen).id}`,
-    `发球区：${getColor(state.colors.service).name} ${getColor(state.colors.service).id}`,
-    ["buffer","kitchen","service"].some(z=>getColor(state.colors[z]).custom)?"（含自定义色需人工调色，本方案仅供参考，最终以实物打样为准）":"（本方案仅供参考，最终颜色以实际生产为准）"].join("\n");
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast("清单已复制"));return;}
+  const t=[T("【匹克球地胶 · 配色方案】"),T("场地尺寸：")+s.label,
+    T("缓冲区：")+getColor(state.colors.buffer).name+" "+getColor(state.colors.buffer).id,
+    T("非截击区（厨房）：")+getColor(state.colors.kitchen).name+" "+getColor(state.colors.kitchen).id,
+    T("发球区：")+getColor(state.colors.service).name+" "+getColor(state.colors.service).id,
+    T(["buffer","kitchen","service"].some(z=>getColor(state.colors[z]).custom)?"（含自定义色需人工调色，本方案仅供参考，最终以实物打样为准）":"（本方案仅供参考，最终颜色以实际生产为准）")].join("\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast(T("清单已复制")));return;}
   const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();
-  try{document.execCommand("copy");toast("清单已复制");}catch(e){toast("复制失败");}document.body.removeChild(ta);
+  try{document.execCommand("copy");toast(T("清单已复制"));}catch(e){toast(T("复制失败"));}document.body.removeChild(ta);
 }
 
 $$("#sizes .size").forEach(el=>el.onclick=()=>{
@@ -1440,6 +1577,7 @@ $$("#zones .zone").forEach(el=>el.onclick=()=>{
 });
 $("#modalClose").onclick=closeColor;
 $("#hdCustom").onclick=()=>{
+  if(state.fam===CUSTOM_TAG)revertCustom();
   state.fam=state.fam===CUSTOM_TAG?"全部":CUSTOM_TAG;
   $("#palette").scrollTop=0;
   buildPalette();
@@ -1463,37 +1601,38 @@ $("#btnRestore").onclick=()=>{
   box.style.animation="none";void box.offsetWidth;
   box.style.animation="pfade .32s ease";
 };
-$("#btnReset").onclick=()=>{state.colors=presetColors(CONFIG.default);syncUI();toast("已恢复默认配色");};
+$("#langToggle").onclick=toggleLang;
+$("#btnReset").onclick=()=>{state.colors=presetColors(CONFIG.default);syncUI();toast(T("已恢复默认配色"));};
 $("#btnExport").onclick=()=>{exportEffect();};
 $("#btnCopy").onclick=copySheet;
 $("#sizeOk").onclick=()=>{
   const w=parseFloat($("#inW").value),h=parseFloat($("#inH").value);
-  if(!(w>=6.1&&h>=13.41&&w<=60&&h<=60)){$("#sizeErr").textContent="请输入有效尺寸：宽≥6.1 且 长≥13.41 米（不大于60米）。";$("#sizeErr").style.color="#c0392b";return;}
+  if(!(w>=6.1&&h>=13.41&&w<=60&&h<=60)){$("#sizeErr").textContent=T("请输入有效尺寸：宽≥6.1 且 长≥13.41 米（不大于60米）。");$("#sizeErr").style.color="#c0392b";return;}
   const from=isWide()?getSize():null;
   state.custom={w,h};state.size="custom";syncUI(!!from);closeMask();
   if(from)animateSize(from,getSize());
-  toast("已应用自定义尺寸");
+  toast(T("已应用自定义尺寸"));
 };
 $("#resultClose").onclick=()=>$("#resultMask").classList.remove("on");
 $("#resultMask").onclick=e=>{if(e.target===$("#resultMask"))$("#resultMask").classList.remove("on");};
 $("#btnSave").onclick=()=>{
   if(!exportCanvas)return;
-  if(isLongPress){toast("请长按上方图片保存到相册");return;}
-  download(exportCanvas,exportName);toast("图片已保存");
+  if(isLongPress){toast(T("请长按上方图片保存到相册"));return;}
+  download(exportCanvas,exportName);toast(T("图片已保存"));
 };
 // 复制图片到剪贴板：可直接粘贴到微信 / 聊天窗口
 $("#btnCopyImg").onclick=async()=>{
-  if(!exportCanvas){toast("请先生成方案");return;}
+  if(!exportCanvas){toast(T("请先生成方案"));return;}
   try{
     if(!navigator.clipboard||!navigator.clipboard.write||typeof ClipboardItem==="undefined"){
-      toast("当前浏览器不支持复制图片，请用「保存图片」");return;
+      toast(T("当前浏览器不支持复制图片，请用「保存图片」"));return;
     }
     const blob=await new Promise(res=>exportCanvas.toBlob(res,"image/png"));
     if(!blob)throw new Error("toBlob failed");
     await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);
-    toast("图片已复制，可直接粘贴到微信等窗口");
+    toast(T("图片已复制，可直接粘贴到微信等窗口"));
   }catch(e){
-    toast("复制失败，请用「保存图片」下载后再发送");
+    toast(T("复制失败，请用「保存图片」下载后再发送"));
   }
 };
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeColor();$("#resultMask").classList.remove("on");}});
@@ -1544,7 +1683,7 @@ window.addEventListener("resize",()=>{
   resizeT=setTimeout(()=>{if(isWide())draw(false);},160);
 });
 
-syncUI();
+applyLang();
 </script>
 </body>
 </html>
